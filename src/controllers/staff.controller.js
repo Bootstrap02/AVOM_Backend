@@ -1,4 +1,6 @@
+
 const User = require('../models/User');
+const Token = require('../models/Token');
 const auth = require('../services/auth.service');
 const { logActivity, fromRequest } = require('../services/audit.service');
 const { STAFF_ROLES, ROLES, PERMISSIONS, ROLE_PERMISSIONS } = require('../constants/roles');
@@ -66,9 +68,20 @@ async function resendInvite(req, res) {
   ok(res, { emailStatus: (await auth.sendActivation(user)).status }, 'Invitation sent');
 }
 
+// Withdraw (delete) an invitation. Only accounts that have never been activated can be removed.
+async function withdrawInvite(req, res) {
+  const user = await User.findOne({ _id: req.params.id, role: { $in: STAFF_ROLES } });
+  if (!user) throw ApiError.notFound('Staff member not found');
+  if (user.status !== 'invited') throw ApiError.conflict('Only pending invitations can be withdrawn. Suspend active accounts instead.');
+  await Token.deleteMany({ user: user._id });
+  await User.deleteOne({ _id: user._id });
+  await logActivity({ ...fromRequest(req), action: 'staff.invite_withdrawn', entityType: 'User', entityId: user._id, summary: `Withdrew invitation for ${user.name} (${user.email})` });
+  ok(res, { id: user._id }, 'Invitation withdrawn');
+}
+
 // Lecturer names for assigning to courses (needs academics.manage, not full staff management).
 async function lecturers(_req, res) {
   ok(res, await User.find({ role: ROLES.LECTURER, status: { $ne: 'suspended' } }).select('name email').sort('name').lean());
 }
 
-module.exports = { lecturers, list, meta, create, update, resendInvite };
+module.exports = { lecturers, list, meta, create, update, resendInvite, withdrawInvite };
