@@ -181,6 +181,7 @@ adm.get('/staff', any(P.STAFF_MANAGE), staff.list);
 adm.post('/staff', any(P.STAFF_MANAGE), body('name').trim().notEmpty(), body('email').trim().toLowerCase().isEmail(), validate, staff.create);
 adm.patch('/staff/:id', any(P.STAFF_MANAGE), staff.update);
 adm.post('/staff/:id/resend-invite', any(P.STAFF_MANAGE), staff.resendInvite);
+adm.delete('/staff/:id/invite', any(P.STAFF_MANAGE), staff.withdrawInvite);
 adm.get('/settings', any(P.SETTINGS_MANAGE), system.getSettings);
 adm.put('/settings', any(P.SETTINGS_MANAGE), system.putSettings);
 adm.get('/email-templates', any(P.SETTINGS_MANAGE), system.templates);

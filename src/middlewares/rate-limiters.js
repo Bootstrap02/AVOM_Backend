@@ -12,4 +12,5 @@ const make = (windowMinutes, limit, message) =>
 module.exports = {
   authLimiter: make(15, 20, 'Too many attempts. Please try again later.'),
   publicFormLimiter: make(60, 20, 'Too many submissions. Please try again later.'),
+  refreshLimiter: make(15, 300, 'Too many attempts. Please try again later.'),
 };

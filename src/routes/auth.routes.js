@@ -3,13 +3,13 @@ const { body } = require('express-validator');
 const c = require('../controllers/auth.controller');
 const { validate } = require('../middlewares/validate');
 const { authenticate } = require('../middlewares/auth');
-const { authLimiter } = require('../middlewares/rate-limiters');
+const { authLimiter, refreshLimiter } = require('../middlewares/rate-limiters');
 
 const router = express.Router();
 const email = body('email').isEmail().withMessage('Enter a valid email address').trim().toLowerCase();
 
 router.post('/:audience/login', authLimiter, email, body('password').notEmpty().withMessage('Enter your password'), validate, c.login);
-router.post('/:audience/refresh', authLimiter, c.refresh);
+router.post('/:audience/refresh', refreshLimiter, c.refresh);
 router.post('/:audience/logout', c.logout);
 router.get('/me', authenticate(), c.me);
 
