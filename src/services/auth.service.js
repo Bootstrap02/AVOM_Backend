@@ -55,8 +55,11 @@ async function login({ email, password, audience, userAgent }) {
   const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select('+passwordHash');
   // Always run a hash comparison so timing does not reveal whether the email exists.
   const valid = await bcrypt.compare(String(password || ''), user?.passwordHash || DUMMY_HASH);
-  if (!user || !valid || !audienceFits(user, audience)) throw ApiError.unauthorized('Incorrect email or password');
-  if (user.status === 'invited') throw ApiError.forbidden('Please activate your account using the link we emailed you');
+  const fits = Boolean(user) && audienceFits(user, audience);
+  // An invited person has no password yet, so the password check below can never succeed for them. Tell them
+  // to activate (this only reveals that an invitation exists for this email) instead of the generic message.
+  if (fits && user.status === 'invited') throw ApiError.forbidden('Please activate your account using the link we emailed you');
+  if (!user || !valid || !fits) throw ApiError.unauthorized('Incorrect email or password');
   if (user.status === 'suspended') throw ApiError.forbidden('This account has been suspended. Please contact AVOM.');
 
   user.lastLoginAt = new Date();
